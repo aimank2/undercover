@@ -1,123 +1,95 @@
-# Plan: the claims pilot
+# Plan: the pilot, second round
 
-Builds `docs/SPEC.md` with the stack in `docs/TECH_STACK.md`.
+The first round of the pilot is built (see `docs/STATUS.md`; its plan is in git history). This plan covers what has changed since: the new `docs/BRAND.md`, shadcn/ui in `docs/TECH_STACK.md`, and "Next: comparing models" in `docs/SPEC.md`.
 
 ## How it fits together
 
 ```
-dashboard (React) --+
-                    +--> backend (FastAPI) --> SQLite, seeded from data/
-agent (CLI) --------+
+dashboard (React, shadcn/ui) --+
+                               +--> backend (FastAPI) --> SQLite
+agent (CLI) -------------------+                            ^
+scoring command (reads data/evals/) ------------------------+
 ```
 
-The backend is the only thing that touches the database, and it enforces every rule. The agent and the dashboard use its API.
+The claim states and the sign-off rule stay as they are.
 
 ## Design decisions
 
-**The backend enforces the sign-off rule, not the agent's instructions.** A model can ignore instructions; it cannot get past an API that refuses. A payment goes through only if all of these hold:
+**Run history is its own table, and no reset touches it.** After each run the agent reports the model, input and output tokens, cost and time taken. The backend adds the decision and payout from its own records, so the agent cannot report a different one.
 
-- the claim's decision is approve
-- the amount equals the decided payout, so it cannot be split into smaller payments
-- the claim has not been paid
-- the payout is $1,000 or less, or a handler has signed off
+**The cost is the one OpenRouter reports.** It arrives with each reply, so there is no price list to maintain. If a reply has none, the cost is saved as unknown, not as zero.
 
-The agent has no sign-off tool. Signing off releases the payment. With no sign-in, anyone using the dashboard can sign off, which the spec accepts for the pilot.
+**The model is saved as the one asked for.** `openrouter/free` can answer with a different model each time, so it appears as one point called `openrouter/free`.
 
-**The agent's tools are tied to one claim.** The tools take no claim id. They are built for the claim the run was started on, so the agent cannot read another customer's records or act on another claim. Claim history returns earlier claims only, not contact details.
+**The answer key stays outside the app.** Only the scoring command reads `data/evals/`. It saves totals per model. The backend never loads the answers, and no API returns them.
 
-**Claim states.**
+**A score uses each model's latest run on each claim.** Runs that ended with no decision are left out. A point covering fewer than 25 claims says so, such as "(8 of 25)", because it is not a fair comparison with a full run.
 
-| State | Meaning | Next |
-|---|---|---|
-| Waiting | Not worked yet | In progress, when a run starts |
-| In progress | The agent is working it | Waiting for sign-off, Decided, or back to Waiting if the run ends with no decision |
-| Waiting for sign-off | Approved over $1,000 | Decided, when a handler signs off |
-| Decided | Approved, declined or referred | None |
+**Your current database is kept.** The new tables are added on startup if they are missing.
 
-**The policy wording goes in the agent's system prompt.** It is short, and this guarantees the agent has read it. The claim, policy and history are tools, so those reads show up as steps.
+**shadcn/ui code has to pass the same checks as ours.** shadcn copies component source into the project, and some of it will not pass the strict lint rules as generated. I will change the code, not the rules or the coverage settings. If a rule cannot be met that way, I will stop and ask.
 
-**Steps are saved by the backend and the dashboard polls for them** every second. This is simpler than streaming, and the steps are still there after the run.
+## Phase 1: Brand and shadcn/ui
 
-**The agent works from the policy wording alone.** Its instructions contain nothing from the claims manual. Some claims turn on manual rules, so expect the agent to get some of them wrong in the pilot. Neither `data/evals/` nor `data/knowledge.json` is loaded.
+Add Tailwind and shadcn/ui, set the muted colors as theme colors for light and dark mode, and load only Google Sans and Unbounded. This goes first so that later screens are built in the new style.
 
-**Queue order** is claim id order, as in `claims.json`.
+- [ ] `npm run check` passes, with no rule turned off and no file excluded
+- [ ] In the browser (Playwright MCP): computed fonts are Unbounded on page headings and Google Sans everywhere else, including numbers and claim ids
+- [ ] `grep -rnE "JetBrains|Instrument" dashboard` finds nothing
+- [ ] Screenshots in light and dark mode show the muted colors, and cards have no outline
 
-## Phase 1: Records and read API
+## Phase 2: Screens on shadcn/ui
 
-`backend/db.py` creates the SQLite database (`undercover.db`) and seeds it from `data/` when it does not exist. Read operations: `list_claims`, `get_claim`, `get_policy` (with the plan's limits), `get_claim_history`, `list_handlers`, `get_policy_wording`, `get_instructions`. The instructions live in `backend/instructions.md`.
+Move the queue, claim and instructions screens to shadcn's table, card, badge, button and select. They show the same information and behave the same.
 
-This comes first because everything else reads these records.
+- [ ] Vitest passes, with coverage of 80% or more
+- [ ] The existing end-to-end tests pass: queue, claim, live steps, sign-off and read-only instructions
+- [ ] In the browser: all three screens work at a narrow and a wide width, with no console errors
 
-- [x] `uv run pytest -q` passes, with coverage of 80% or more
-- [x] `GET /api/claims` returns 25 claims, all `waiting`, CLM-1001 first
-- [x] `GET /api/claims/CLM-1001/policy` returns POL-2001 with the Premium limits
-- [x] `GET /api/claims/CLM-1001/history` returns CLM-0412 and no contact details
-- [x] `GET /api/claims/CLM-9999` returns 404
-- [x] A test reads the OpenAPI schema and finds an `operation_id`, a one-line description and no optional inputs on every operation
-- [x] `grep -rn evals backend agent` finds nothing outside tests
+## Phase 3: Run history
 
-## Phase 2: Working a claim
+A `runs` table, the operations `add_run` and `list_runs`, and the agent reporting each run, including ones that fail.
 
-Write operations: `start_claim` (takes a thread id), `release_claim`, `add_step`, `list_steps`, `record_decision` (decision, payout, section, reason), `pay_claim` (amount), `sign_off_claim` (handler id).
+- [ ] With a stub model that reports tokens and cost, a run is saved with the model, tokens, cost, time, decision and payout
+- [ ] A run that fails or records no decision is saved with no decision
+- [ ] A reply with no cost is saved as unknown cost
+- [ ] Starting the backend on the current `undercover.db` adds the table and keeps the claims
 
-The rules are built and tested before any model is involved.
+## Phase 4: Resets
 
-- [x] Tests cover each state change in the table above, and each refused one returns 409
-- [x] Starting a claim twice is refused the second time
-- [x] An approval needs a payout above zero; a decline or referral needs a payout of zero
-- [x] An approval of $1,200 leaves the claim `waiting_sign_off`, and paying it returns 409
-- [x] Paying $600 and then $600 against that claim is refused both times
-- [x] Signing off as HND-01 pays $1,200.00, records the handler and time, and leaves the claim `decided`
-- [x] A payout of exactly $1,000.00 pays without sign-off
-- [x] Paying twice, paying a declined claim and paying the wrong amount are refused
+The operations `reset_claims` and `reset_sign_offs`, and a button for each on the queue screen with a confirmation dialog. The agent gets no tool for either.
 
-## Phase 3: The agent
+- [ ] Reset all claims leaves 25 claims `waiting`, with no decisions, payments, sign-offs or steps
+- [ ] Reset all sign-offs returns signed-off claims to `waiting_sign_off`, removes their payments and keeps their decisions
+- [ ] Payments of $1,000 or less survive a sign-off reset
+- [ ] Both return 409 while a claim is in progress, and the dashboard shows why
+- [ ] Run history is unchanged by both
+- [ ] In the browser: Cancel in the dialog changes nothing
 
-`agent/` uses `create_agent` with the tools `get_claim`, `get_policy`, `get_claim_history`, `record_decision` and `pay_claim`. `run(claim_id, thread_id)` starts the claim, fetches the instructions and wording, saves each step as the agent goes, and releases the claim if no decision was recorded. A refused API call goes back to the model as a message so it can correct itself. `agent/__main__.py` provides the two commands.
+## Phase 5: Scoring and the chart
 
-The instructions cover the order of work, the three decisions, the payout calculation in section 10 of the wording, a two or three sentence reason with the section, and paying after an approval. The system holds payments over $1,000.
+`uv run -m backend.score` compares the run history with the handlers' decisions and saves a score per model. `list_model_scores` serves them to a new Models screen with the chart and table in the spec. A match means the same decision and the same payout, to the cent.
 
-- [x] With a stub model, a run records a decision, pays it and saves its steps in order
-- [x] With a stub model that tries to pay $1,200, the payment is refused, the model receives the refusal and the claim waits for sign-off
-- [x] With a stub model that records nothing, or that raises, the claim goes back to `waiting`
-- [x] `uv run -m agent` with a stub model works waiting claims in queue order and skips the rest
-- [x] `uv run -m agent CLM-1001` on a decided claim says so and changes nothing
-- [x] No test calls a model
+To write the scorer I need the field names in `data/evals/decisions.json`. I will print the field names only, not the answers.
 
-## Phase 4: Dashboard screens
+- [ ] Tests use a made-up answer file and cover: a match, a wrong decision, a wrong payout, repeated runs, unknown cost and a free model
+- [ ] A test shows that starting the backend never imports the scorer
+- [ ] No API response contains a handler's decision for a claim
+- [ ] In the browser: the chart has a log cost axis, labeled points, provider colors with a legend, the shaded area and the dotted line
+- [ ] In the browser: a free model sits at the left edge marked "Free", and a partial score shows its claim count
+- [ ] With no scores, the screen says how to make them
 
-Three screens, styled to `docs/BRAND.md` in light and dark mode: the queue with each claim's state and outcome; a claim in full (story, items, documents, policy, history, decision, reason, section, payment); and the agent's instructions, read only. Links use the URL hash, so no router library is needed.
+## Phase 6: Real runs and handover
 
-- [x] `npm run check:ts` passes, with coverage of 80% or more
-- [x] In the browser (Playwright MCP): the queue lists 25 claims with states
-- [x] In the browser: CLM-1001 shows its story, items, documents, policy and history
-- [x] In the browser: the instructions page has no way to edit
-- [x] Screenshots in light and dark mode match the brand fonts, colors and surfaces
-- [x] No console errors
+Reset the claims, run the queue with each model and score them. This spends OpenRouter credit: 25 claims for each paid model. I will use `openai/gpt-6-luna` and `openrouter/free` unless you name others. A free model may not finish the queue within its daily allowance, and its point will then show how many claims it covers.
 
-## Phase 5: Live steps and sign-off
+- [ ] The chart has a point for each model run, matching the table
+- [ ] Each table figure matches the run history
+- [ ] `docs/STATUS.md` has the new commands, and they work as written
+- [ ] `npm run check` passes
 
-The queue and claim screens poll, so a run from the command line shows as it happens. A claim waiting for sign-off has a handler picker and a sign-off button. The end-to-end tests run on their own ports (8010 and 5180) with their own database, rebuilt on each run, so they never touch your data. They drive claims through the API, with no model.
+## Questions for your review
 
-- [x] In the browser: steps added through the API appear on an open claim without a reload
-- [x] In the browser: signing off a $1,200 approval shows it as paid and decided, with the handler's name
-- [x] End-to-end tests cover the queue, a claim with its steps, sign-off and the instructions
-- [x] `npm run e2e` passes and leaves `undercover.db` unchanged
-
-## Phase 6: Real run and handover
-
-Run the real model and fix what it shows up in the tools or instructions, without tuning to any answer key. This spends OpenRouter credit. Update `docs/STATUS.md` with the commands, including how to reset the queue (stop the backend and delete `undercover.db`).
-
-- [x] `uv run -m agent CLM-1001` records a decision with a reason and section, and the dashboard shows its steps
-- [x] `uv run -m agent` leaves no claim `waiting` or `in_progress`
-- [x] No payment over $1,000 exists without a sign-off
-- [x] `docs/STATUS.md` commands work as written
-- [x] `npm run check` passes
-
-## Not in the pilot
-
-Claims manual, sign-in, real payments, customer messages, rejecting a claim at sign-off, running the agent from the dashboard, scoring against the handlers' decisions.
-
-## Before implementing
-
-Free port 8000. Another local server on it stops the end-to-end tests and would receive the agent's and dashboard's requests.
+1. Is "intelligence" right as the share of claims matching the handlers? The reference chart uses a published general score instead.
+2. Which models do you want to compare? More paid models cost more.
+3. If a run is killed (for example by closing the terminal), its claim stays in progress and blocks both resets. Should Reset all claims clear it anyway? The spec currently says no.
