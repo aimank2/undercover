@@ -88,12 +88,12 @@ The instructions cover the order of work, the three decisions, the payout calcul
 
 Three screens, styled to `docs/BRAND.md` in light and dark mode: the queue with each claim's state and outcome; a claim in full (story, items, documents, policy, history, decision, reason, section, payment); and the agent's instructions, read only. Links use the URL hash, so no router library is needed.
 
-- [ ] `npm run check:ts` passes, with coverage of 80% or more
-- [ ] In the browser (Playwright MCP): the queue lists 25 claims with states
-- [ ] In the browser: CLM-1001 shows its story, items, documents, policy and history
-- [ ] In the browser: the instructions page has no way to edit
-- [ ] Screenshots in light and dark mode match the brand fonts, colors and surfaces
-- [ ] No console errors
+- [x] `npm run check:ts` passes, with coverage of 80% or more
+- [x] In the browser (Playwright MCP): the queue lists 25 claims with states
+- [x] In the browser: CLM-1001 shows its story, items, documents, policy and history
+- [x] In the browser: the instructions page has no way to edit
+- [x] Screenshots in light and dark mode match the brand fonts, colors and surfaces
+- [x] No console errors
 
 ## Phase 5: Live steps and sign-off
 

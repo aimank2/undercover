@@ -1,20 +1,72 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { claim, serve } from "./testData";
+
+beforeEach(() => {
+  window.location.hash = "";
+});
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-it("shows that the backend is up", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
+it("lists the queue with where each claim stands", async () => {
+  serve();
   render(<App />);
-  expect(await screen.findByText("Backend: up")).toBeDefined();
+  expect(await screen.findByText("CLM-1001")).toBeDefined();
+  expect(screen.getByText("Waiting")).toBeDefined();
+  expect(screen.getByText("Waiting for sign-off")).toBeDefined();
+  expect(screen.getByText("$1,200.00")).toBeDefined();
 });
 
-it("shows that the backend is down", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+it("shows a claim in full", async () => {
+  serve();
+  window.location.hash = "#/claims/CLM-1001";
   render(<App />);
-  expect(await screen.findByText("Backend: down")).toBeDefined();
+  expect(await screen.findByText(claim.story)).toBeDefined();
+  expect(await screen.findByText("UnderCover Premium")).toBeDefined();
+  expect(await screen.findByText("Delayed bag")).toBeDefined();
+  expect(screen.getByText("Hotel receipt")).toBeDefined();
+  expect(screen.getByText("No decision yet")).toBeDefined();
+});
+
+it("shows the decision and payment", async () => {
+  serve({
+    "/api/claims/CLM-1001": {
+      ...claim,
+      status: "decided",
+      decision: {
+        decision: "approve",
+        payout: 420,
+        section: "Section 3. Trip Delay",
+        reason: "The delay was long enough.",
+        decided_at: "2026-07-01T10:00:00+00:00",
+      },
+      payment: { amount: 420, paid_at: "2026-07-01T10:00:00+00:00" },
+    },
+  });
+  window.location.hash = "#/claims/CLM-1001";
+  render(<App />);
+  expect(await screen.findByText("The delay was long enough.")).toBeDefined();
+  expect(screen.getByText("Section 3. Trip Delay")).toBeDefined();
+  expect(screen.queryByText("Not paid")).toBeNull();
+});
+
+it("shows the instructions with no way to edit them", async () => {
+  serve();
+  window.location.hash = "#/instructions";
+  render(<App />);
+  expect(await screen.findByText("How to work a claim")).toBeDefined();
+  expect(screen.getByText("Read the claim.")).toBeDefined();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("says when a request fails", async () => {
+  serve({}, {});
+  window.location.hash = "#/claims/CLM-9999";
+  render(<App />);
+  expect(await screen.findByRole("alert")).toBeDefined();
 });
