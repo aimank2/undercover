@@ -74,8 +74,10 @@ export interface PreviousClaim {
 
 async function request(url: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(url, init);
-  if (!response.ok)
-    throw new Error(`Request failed (${String(response.status)})`);
+  if (!response.ok) {
+    const { detail } = (await response.json()) as { detail?: string };
+    throw new Error(detail ?? `Request failed (${String(response.status)})`);
+  }
   return response.json();
 }
 
@@ -85,6 +87,9 @@ interface Loaded<T> {
 }
 
 const POLL_MS = 1000;
+
+export const message = (reason: unknown) =>
+  reason instanceof Error ? reason.message : String(reason);
 
 function useData(url: string, live = false): Loaded<unknown> {
   const [data, setData] = useState<unknown>();
@@ -100,7 +105,7 @@ function useData(url: string, live = false): Loaded<unknown> {
           setError("");
         },
         (reason: unknown) => {
-          if (current) setError(String(reason));
+          if (current) setError(message(reason));
         },
       );
     };
@@ -135,3 +140,6 @@ export const signOff = (claimId: string, handlerId: string) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ handler_id: handlerId }),
   });
+
+export const reset = (what: "claims" | "sign-offs") =>
+  request(`/api/reset/${what}`, { method: "POST" });

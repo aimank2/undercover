@@ -59,12 +59,12 @@ A `runs` table, the operations `add_run` and `list_runs`, and the agent reportin
 
 The operations `reset_claims` and `reset_sign_offs`, and a button for each on the queue screen with a confirmation dialog. The agent gets no tool for either.
 
-- [ ] Reset all claims leaves 25 claims `waiting`, with no decisions, payments, sign-offs or steps
-- [ ] Reset all sign-offs returns signed-off claims to `waiting_sign_off`, removes their payments and keeps their decisions
-- [ ] Payments of $1,000 or less survive a sign-off reset
-- [ ] Both return 409 while a claim is in progress, and the dashboard shows why
-- [ ] Run history is unchanged by both
-- [ ] In the browser: Cancel in the dialog changes nothing
+- [x] Reset all claims leaves 25 claims `waiting`, with no decisions, payments, sign-offs or steps
+- [x] Reset all sign-offs returns signed-off claims to `waiting_sign_off`, removes their payments and keeps their decisions
+- [x] Payments of $1,000 or less survive a sign-off reset
+- [x] Both return 409 while a claim is in progress, and the dashboard shows why
+- [x] Run history is unchanged by both
+- [x] In the browser: Cancel in the dialog changes nothing
 
 ## Phase 5: Scoring and the chart
 

@@ -10,6 +10,7 @@ import {
 import { useQueue } from "./api";
 import { label, money } from "./format";
 import { Alert, OutcomeText, PageTitle, StatusBadge } from "./Parts";
+import { Resets } from "./Resets";
 
 export function Queue() {
   const { data, error } = useQueue();
@@ -20,6 +21,7 @@ export function Queue() {
         title="Claims queue"
         tagline="Every claim, and where it stands."
       />
+      <Resets />
       {error && <Alert>{error}</Alert>}
       <Card>
         <Table>

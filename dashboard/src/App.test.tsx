@@ -138,3 +138,31 @@ it("adds new steps to an open claim", async () => {
     await screen.findByText("Read the policy", {}, { timeout: 2500 }),
   ).toBeDefined();
 });
+
+function press(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+it.each([
+  ["Reset all claims", "/api/reset/claims"],
+  ["Reset all sign-offs", "/api/reset/sign-offs"],
+])("asks before it does: %s", async (name, url) => {
+  const fetch = serve({ [url]: [] });
+  render(<App />);
+  await screen.findByText("CLM-1001");
+  press(name);
+  press("Cancel");
+  expect(fetch).not.toHaveBeenCalledWith(url, expect.anything());
+  press(name);
+  press(name);
+  expect(fetch).toHaveBeenCalledWith(url, { method: "POST" });
+});
+
+it("says why a reset is refused", async () => {
+  serve();
+  render(<App />);
+  await screen.findByText("CLM-1001");
+  press("Reset all claims");
+  press("Reset all claims");
+  expect(await screen.findByRole("alert")).toBeDefined();
+});

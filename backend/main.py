@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from backend import claims, db, history, models, records
+from backend import claims, db, history, models, records, resets
 
 INSTRUCTIONS = Path(__file__).with_name("instructions.md")
 WORDING = db.DATA / "policy_wording.md"
@@ -139,3 +139,19 @@ def list_runs() -> list[models.Run]:
     """List every run of the agent, oldest first."""
     with db.connect() as connection:
         return history.list_runs(connection)
+
+
+@app.post("/api/reset/claims", operation_id="reset_claims")
+def reset_claims() -> list[models.ClaimSummary]:
+    """Put every claim back in the queue as if never worked."""
+    with db.connect() as connection:
+        resets.reset_claims(connection)
+        return records.list_claims(connection)
+
+
+@app.post("/api/reset/sign-offs", operation_id="reset_sign_offs")
+def reset_sign_offs() -> list[models.ClaimSummary]:
+    """Undo every sign-off and the payment it released."""
+    with db.connect() as connection:
+        resets.reset_sign_offs(connection)
+        return records.list_claims(connection)

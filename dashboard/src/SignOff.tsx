@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { signOff, useHandlers } from "./api";
+import { message, signOff, useHandlers } from "./api";
 import { Alert } from "./Parts";
 
 export function SignOff({ claimId }: Readonly<{ claimId: string }>) {
@@ -37,7 +37,7 @@ export function SignOff({ claimId }: Readonly<{ claimId: string }>) {
           disabled={!handlerId}
           onClick={() => {
             signOff(claimId, handlerId).catch((reason: unknown) => {
-              setError(String(reason));
+              setError(message(reason));
             });
           }}
         >

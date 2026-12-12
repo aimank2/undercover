@@ -52,3 +52,26 @@ test("the instructions are read only", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });
+
+test("resetting puts the queue back after a confirmation", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const busy = "/api/claims/CLM-1004";
+  await request.post(`${busy}/start`, { data: { thread_id: "e2e" } });
+  const confirm = async (name: string) => {
+    await page.getByRole("button", { name }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name }).click();
+  };
+  await confirm("Reset all claims");
+  await expect(page.getByRole("alert")).toContainText(
+    "CLM-1004 is in progress",
+  );
+
+  await request.post(`${busy}/release`);
+  await confirm("Reset all sign-offs");
+  await expect(page.getByText("Waiting for sign-off")).toBeVisible();
+  await confirm("Reset all claims");
+  await expect(page.getByText("Waiting", { exact: true })).toHaveCount(25);
+});
