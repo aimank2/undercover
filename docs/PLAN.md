@@ -62,14 +62,14 @@ Write operations: `start_claim` (takes a thread id), `release_claim`, `add_step`
 
 The rules are built and tested before any model is involved.
 
-- [ ] Tests cover each state change in the table above, and each refused one returns 409
-- [ ] Starting a claim twice is refused the second time
-- [ ] An approval needs a payout above zero; a decline or referral needs a payout of zero
-- [ ] An approval of $1,200 leaves the claim `waiting_sign_off`, and paying it returns 409
-- [ ] Paying $600 and then $600 against that claim is refused both times
-- [ ] Signing off as HND-01 pays $1,200.00, records the handler and time, and leaves the claim `decided`
-- [ ] A payout of exactly $1,000.00 pays without sign-off
-- [ ] Paying twice, paying a declined claim and paying the wrong amount are refused
+- [x] Tests cover each state change in the table above, and each refused one returns 409
+- [x] Starting a claim twice is refused the second time
+- [x] An approval needs a payout above zero; a decline or referral needs a payout of zero
+- [x] An approval of $1,200 leaves the claim `waiting_sign_off`, and paying it returns 409
+- [x] Paying $600 and then $600 against that claim is refused both times
+- [x] Signing off as HND-01 pays $1,200.00, records the handler and time, and leaves the claim `decided`
+- [x] A payout of exactly $1,000.00 pays without sign-off
+- [x] Paying twice, paying a declined claim and paying the wrong amount are refused
 
 ## Phase 3: The agent
 

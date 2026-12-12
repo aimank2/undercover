@@ -1,9 +1,15 @@
 """The shapes the API takes and returns."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 
+Money = Annotated[
+    float,
+    Field(ge=0, allow_inf_nan=False),
+    AfterValidator(lambda amount: round(amount, 2)),
+]
+Words = Annotated[str, Field(min_length=1)]
 Status = Literal["waiting", "in_progress", "waiting_sign_off", "decided"]
 Outcome = Literal["approve", "decline", "refer"]
 
@@ -112,3 +118,35 @@ class Handler(BaseModel):
     handler_id: str
     name: str
     role: str
+
+
+class Step(BaseModel):
+    kind: str
+    title: str
+    detail: str
+    at: str
+
+
+class NewStep(BaseModel):
+    kind: Words
+    title: Words
+    detail: str
+
+
+class Start(BaseModel):
+    thread_id: Words
+
+
+class NewDecision(BaseModel):
+    decision: Outcome
+    payout: Money
+    section: Words
+    reason: Words
+
+
+class NewPayment(BaseModel):
+    amount: Money
+
+
+class NewSignOff(BaseModel):
+    handler_id: Words

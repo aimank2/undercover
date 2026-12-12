@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from backend import db, models, records
+from backend import claims, db, models, records
 
 INSTRUCTIONS = Path(__file__).with_name("instructions.md")
 WORDING = db.DATA / "policy_wording.md"
@@ -71,3 +71,57 @@ def get_policy_wording() -> models.Text:
 def get_instructions() -> models.Text:
     """Get the agent's instructions."""
     return models.Text(text=INSTRUCTIONS.read_text(encoding="utf-8"))
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str, start: models.Start) -> models.Claim:
+    """Take a waiting claim to work on it."""
+    with db.connect() as connection:
+        claims.start(connection, claim_id, start.thread_id)
+        return records.get_claim(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/release", operation_id="release_claim")
+def release_claim(claim_id: str) -> models.Claim:
+    """Put a claim with no decision back in the queue."""
+    with db.connect() as connection:
+        claims.release(connection, claim_id)
+        return records.get_claim(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="add_step")
+def add_step(claim_id: str, step: models.NewStep) -> models.Step:
+    """Record one thing the agent did on a claim."""
+    with db.connect() as connection:
+        return claims.add_step(connection, claim_id, step)
+
+
+@app.get("/api/claims/{claim_id}/steps", operation_id="list_steps")
+def list_steps(claim_id: str) -> list[models.Step]:
+    """List what the agent did on a claim, oldest first."""
+    with db.connect() as connection:
+        return claims.list_steps(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
+def record_decision(claim_id: str, decision: models.NewDecision) -> models.Claim:
+    """Approve, decline or refer a claim that is in progress."""
+    with db.connect() as connection:
+        claims.decide(connection, claim_id, decision)
+        return records.get_claim(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/payment", operation_id="pay_claim")
+def pay_claim(claim_id: str, payment: models.NewPayment) -> models.Claim:
+    """Pay an approved claim its payout."""
+    with db.connect() as connection:
+        claims.pay(connection, claim_id, payment.amount)
+        return records.get_claim(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, sign_off: models.NewSignOff) -> models.Claim:
+    """Sign off a payout over the limit, which pays it."""
+    with db.connect() as connection:
+        claims.sign_off(connection, claim_id, sign_off.handler_id)
+        return records.get_claim(connection, claim_id)
