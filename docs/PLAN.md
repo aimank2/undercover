@@ -50,10 +50,10 @@ Move the queue, claim and instructions screens to shadcn's table, card, badge, b
 
 A `runs` table, the operations `add_run` and `list_runs`, and the agent reporting each run, including ones that fail.
 
-- [ ] With a stub model that reports tokens and cost, a run is saved with the model, tokens, cost, time, decision and payout
-- [ ] A run that fails or records no decision is saved with no decision
-- [ ] A reply with no cost is saved as unknown cost
-- [ ] Starting the backend on the current `undercover.db` adds the table and keeps the claims
+- [x] With a stub model that reports tokens and cost, a run is saved with the model, tokens, cost, time, decision and payout
+- [x] A run that fails or records no decision is saved with no decision
+- [x] A reply with no cost is saved as unknown cost
+- [x] Starting the backend on the current `undercover.db` adds the table and keeps the claims
 
 ## Phase 4: Resets
 

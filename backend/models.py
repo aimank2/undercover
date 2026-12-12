@@ -150,3 +150,18 @@ class NewPayment(BaseModel):
 
 class NewSignOff(BaseModel):
     handler_id: Words
+
+
+class NewRun(BaseModel):
+    claim_id: Words
+    model: Words
+    started_at: Words
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    cost: float | None = Field(ge=0, allow_inf_nan=False)
+    seconds: float = Field(ge=0)
+
+
+class Run(NewRun):
+    decision: Outcome | None
+    payout: float | None

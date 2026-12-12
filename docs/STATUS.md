@@ -10,6 +10,7 @@ The pilot in `docs/PLAN.md` is built.
 Second round (`docs/PLAN.md`):
 
 - Phases 1 and 2 done: the dashboard uses shadcn/ui, muted colors, and Google Sans with Unbounded page headings
+- Phase 3 done: every run is saved with its model, decision, tokens, cost and time
 
 ## Run it
 

@@ -1,7 +1,9 @@
 import pytest
+from langchain_core.messages import AIMessage
 
 from agent import main
 from agent.__main__ import cli
+from agent.tests.conftest import StubModel
 from agent.tools import build_tools
 
 
@@ -127,3 +129,36 @@ def test_an_approval_reminds_the_model_to_pay(client):
     tools = {t.name: t for t in build_tools(main.backend(), "CLM-1001")}
     reply = tools["record_decision"].invoke(approve(420)[1])
     assert "call pay_claim with 420" in reply
+
+
+def priced(content, cost, tool_calls=()):
+    return AIMessage(
+        content=content,
+        tool_calls=list(tool_calls),
+        usage_metadata={"input_tokens": 100, "output_tokens": 10, "total_tokens": 110},
+        response_metadata={"token_usage": {"cost": cost} if cost is not None else {}},
+    )
+
+
+def decide_call():
+    name, args = approve(420)
+    return [{"name": name, "args": args, "id": "1"}]
+
+
+@pytest.mark.parametrize(("second", "total"), [(0.002, 0.003), (None, None)])
+def test_a_run_is_saved_with_tokens_and_cost(client, second, total):
+    replies = [priced("", 0.001, decide_call()), priced("Done.", second)]
+    main.run("CLM-1001", "t", StubModel(messages=iter(replies)))
+    [saved] = client.get("/api/runs").json()
+    assert saved["model"] == "stub/model"
+    assert (saved["input_tokens"], saved["output_tokens"]) == (200, 20)
+    assert saved["cost"] == (pytest.approx(total) if total else None)
+    assert (saved["decision"], saved["payout"]) == ("approve", 420)
+    assert saved["seconds"] >= 0
+
+
+def test_a_failed_run_is_saved_without_a_decision(client, stub):
+    with pytest.raises(RuntimeError):
+        main.run("CLM-1001", "t", stub(("get_claim", {})))
+    [saved] = client.get("/api/runs").json()
+    assert saved["decision"] is None

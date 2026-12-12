@@ -64,3 +64,12 @@ def test_every_operation_is_described_and_has_no_optional_inputs(client):
                 name = body["content"]["application/json"]["schema"]["$ref"]
                 model = schema["components"]["schemas"][name.rsplit("/", 1)[1]]
                 assert set(model["required"]) == set(model["properties"])
+
+
+def test_an_older_database_gains_the_history_tables(client):
+    with db.connect() as connection:
+        connection.execute("DROP TABLE runs")
+        connection.execute("UPDATE claims SET status = 'decided'")
+    db.init()
+    assert client.get("/api/runs").json() == []
+    assert client.get("/api/claims").json()[0]["status"] == "decided"

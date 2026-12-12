@@ -50,6 +50,30 @@ CREATE TABLE steps (
 );
 """
 
+# Added after the first round, so these are created in existing databases too.
+# Resets never touch them.
+HISTORY = """
+CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL,
+    model TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    decision TEXT,
+    payout REAL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    cost REAL,
+    seconds REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS scores (
+    model TEXT PRIMARY KEY,
+    claims_scored INTEGER NOT NULL,
+    correct INTEGER NOT NULL,
+    cost_per_task REAL,
+    scored_at TEXT NOT NULL
+);
+"""
+
 
 def path() -> Path:
     return Path(os.getenv("UNDERCOVER_DB") or ROOT / "undercover.db")
@@ -90,8 +114,9 @@ def init() -> None:
     """Create and seed the database. UNDERCOVER_RESET rebuilds it."""
     if os.getenv("UNDERCOVER_RESET"):
         path().unlink(missing_ok=True)
-    if path().exists():
-        return
+    new = not path().exists()
     with connect() as db:
-        db.executescript(SCHEMA)
-        _seed(db)
+        if new:
+            db.executescript(SCHEMA)
+            _seed(db)
+        db.executescript(HISTORY)

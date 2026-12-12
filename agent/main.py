@@ -11,6 +11,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
 from agent.tools import build_tools
+from agent.usage import Usage
 
 load_dotenv(override=True)
 
@@ -56,7 +57,11 @@ def _add_step(
 
 
 def _work(
-    client: httpx.Client, claim_id: str, thread_id: str, llm: BaseChatModel
+    client: httpx.Client,
+    claim_id: str,
+    thread_id: str,
+    llm: BaseChatModel,
+    usage: Usage,
 ) -> str:
     instructions = client.get("/api/instructions").raise_for_status().json()["text"]
     wording = client.get("/api/policy-wording").raise_for_status().json()["text"]
@@ -81,9 +86,11 @@ def _work(
                     title = TITLES.get(message.name or "", "Used a tool")
                     detail = str(message.artifact or message.content)
                     _add_step(client, claim_id, "tool", title, detail)
-                elif isinstance(message, AIMessage) and message.text:
-                    reply = str(message.text)
-                    _add_step(client, claim_id, "reply", "Agent's note", reply)
+                elif isinstance(message, AIMessage):
+                    usage.add(message)
+                    if message.text:
+                        reply = str(message.text)
+                        _add_step(client, claim_id, "reply", "Agent's note", reply)
     return reply
 
 
@@ -93,8 +100,12 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     url = f"/api/claims/{claim_id}"
     with backend() as client:
         client.post(f"{url}/start", json={"thread_id": thread_id}).raise_for_status()
+        usage = Usage()
         try:
-            return _work(client, claim_id, thread_id, llm)
+            return _work(client, claim_id, thread_id, llm, usage)
         finally:
             if client.get(url).json()["status"] == "in_progress":
                 client.post(f"{url}/release").raise_for_status()
+            name = getattr(llm, "model_name", type(llm).__name__)
+            run_record = {"claim_id": claim_id, "model": name} | usage.report()
+            client.post("/api/runs", json=run_record).raise_for_status()

@@ -10,6 +10,8 @@ from backend.main import app
 class StubModel(GenericFakeChatModel):
     """A chat model that gives scripted replies in place of a real model."""
 
+    model_name: str = "stub/model"
+
     def bind_tools(self, tools, **kwargs):
         return self
 

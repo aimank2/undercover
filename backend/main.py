@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from backend import claims, db, models, records
+from backend import claims, db, history, models, records
 
 INSTRUCTIONS = Path(__file__).with_name("instructions.md")
 WORDING = db.DATA / "policy_wording.md"
@@ -125,3 +125,17 @@ def sign_off_claim(claim_id: str, sign_off: models.NewSignOff) -> models.Claim:
     with db.connect() as connection:
         claims.sign_off(connection, claim_id, sign_off.handler_id)
         return records.get_claim(connection, claim_id)
+
+
+@app.post("/api/runs", operation_id="add_run")
+def add_run(run: models.NewRun) -> models.Run:
+    """Record the tokens, cost and time of one run of the agent on a claim."""
+    with db.connect() as connection:
+        return history.add_run(connection, run)
+
+
+@app.get("/api/runs", operation_id="list_runs")
+def list_runs() -> list[models.Run]:
+    """List every run of the agent, oldest first."""
+    with db.connect() as connection:
+        return history.list_runs(connection)
