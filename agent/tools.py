@@ -75,12 +75,16 @@ def build_tools(client: httpx.Client, claim_id: str) -> list[BaseTool]:
             "reason": reason,
         }
         data, text = _ask(client, "POST", f"{url}/decision", body)
-        if data is not None:
-            text = (
-                f"Recorded: {decision} ${data['decision']['payout']:,.2f}, {section}. "
-                f"The claim is {data['status'].replace('_', ' ')}."
-            )
-        return text, text
+        if data is None:
+            return text, text
+        amount = data["decision"]["payout"]
+        detail = (
+            f"Recorded: {decision} ${amount:,.2f}, {section}. "
+            f"The claim is {data['status'].replace('_', ' ')}."
+        )
+        if decision == "approve" and data["status"] == "decided":
+            return f"{detail} It is not paid yet: call pay_claim with {amount}.", detail
+        return detail, detail
 
     @tool(response_format="content_and_artifact")
     def pay_claim(amount: float) -> tuple[str, str]:

@@ -18,6 +18,8 @@ BACKEND_URL = "http://127.0.0.1:8000"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_MODEL = "openai/gpt-6-luna"
 STEP_LIMIT = 30
+# Enough backing off to sit out a per-minute rate limit.
+MAX_RETRIES = 10
 TITLES = {
     "get_claim": "Read the claim",
     "get_policy": "Read the policy",
@@ -40,6 +42,7 @@ def model() -> ChatOpenAI:
         base_url=OPENROUTER_BASE_URL,
         api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
         reasoning_effort=None if name else "low",
+        max_retries=MAX_RETRIES,
     )
 
 

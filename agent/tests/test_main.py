@@ -2,6 +2,7 @@ import pytest
 
 from agent import main
 from agent.__main__ import cli
+from agent.tools import build_tools
 
 
 def approve(payout):
@@ -119,3 +120,10 @@ def test_model_name(monkeypatch):
     assert main.model().model_name == "openai/gpt-6-luna"
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"
+
+
+def test_an_approval_reminds_the_model_to_pay(client):
+    client.post("/api/claims/CLM-1001/start", json={"thread_id": "t"})
+    tools = {t.name: t for t in build_tools(main.backend(), "CLM-1001")}
+    reply = tools["record_decision"].invoke(approve(420)[1])
+    assert "call pay_claim with 420" in reply

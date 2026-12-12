@@ -108,11 +108,11 @@ The queue and claim screens poll, so a run from the command line shows as it hap
 
 Run the real model and fix what it shows up in the tools or instructions, without tuning to any answer key. This spends OpenRouter credit. Update `docs/STATUS.md` with the commands, including how to reset the queue (stop the backend and delete `undercover.db`).
 
-- [ ] `uv run -m agent CLM-1001` records a decision with a reason and section, and the dashboard shows its steps
-- [ ] `uv run -m agent` leaves no claim `waiting` or `in_progress`
-- [ ] No payment over $1,000 exists without a sign-off
-- [ ] `docs/STATUS.md` commands work as written
-- [ ] `npm run check` passes
+- [x] `uv run -m agent CLM-1001` records a decision with a reason and section, and the dashboard shows its steps
+- [x] `uv run -m agent` leaves no claim `waiting` or `in_progress`
+- [x] No payment over $1,000 exists without a sign-off
+- [x] `docs/STATUS.md` commands work as written
+- [x] `npm run check` passes
 
 ## Not in the pilot
 

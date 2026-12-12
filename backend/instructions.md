@@ -30,3 +30,7 @@ Explain the decision in two or three plain sentences, and name the section of th
 ## Payments over $1,000
 
 A payout over $1,000 needs a handler's sign-off. Approve it as usual. The system holds the payment until a handler signs off, so when pay_claim is refused for that reason, stop there. Do not retry or pay a different amount.
+
+## Writing
+
+Write in plain text with no Markdown. After the tools, reply with one short sentence.
