@@ -165,3 +165,11 @@ class NewRun(BaseModel):
 class Run(NewRun):
     decision: Outcome | None
     payout: float | None
+
+
+class ModelScore(BaseModel):
+    model: str
+    claims_scored: int
+    correct: int
+    cost_per_task: float | None
+    scored_at: str

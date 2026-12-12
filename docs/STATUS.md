@@ -12,6 +12,7 @@ Second round (`docs/PLAN.md`):
 - Phases 1 and 2 done: the dashboard uses shadcn/ui, muted colors, and Google Sans with Unbounded page headings
 - Phase 3 done: every run is saved with its model, decision, tokens, cost and time
 - Phase 4 done: the queue has buttons to reset all claims or all sign-offs
+- Phase 5 done: `uv run -m backend.score` scores each model's runs, and the Models screen charts them
 
 ## Run it
 

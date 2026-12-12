@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { ClaimView } from "./ClaimView";
 import { Instructions } from "./Instructions";
+import { Models } from "./Models";
 import { Queue } from "./Queue";
 
 function subscribe(onChange: () => void) {
@@ -12,6 +13,7 @@ function subscribe(onChange: () => void) {
 
 function Screen({ route }: Readonly<{ route: string }>) {
   if (route === "#/instructions") return <Instructions />;
+  if (route === "#/models") return <Models />;
   const claimId = /^#\/claims\/([\w-]+)$/.exec(route)?.[1];
   if (claimId) return <ClaimView key={claimId} claimId={claimId} />;
   return <Queue />;
@@ -28,6 +30,7 @@ export function App() {
         </a>
         <nav className="flex gap-6">
           <a href="#/">Queue</a>
+          <a href="#/models">Models</a>
           <a href="#/instructions">Instructions</a>
         </nav>
       </header>

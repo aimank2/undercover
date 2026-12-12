@@ -155,3 +155,10 @@ def reset_sign_offs() -> list[models.ClaimSummary]:
     with db.connect() as connection:
         resets.reset_sign_offs(connection)
         return records.list_claims(connection)
+
+
+@app.get("/api/model-scores", operation_id="list_model_scores")
+def list_model_scores() -> list[models.ModelScore]:
+    """List each model's score and cost per task, as totals only."""
+    with db.connect() as connection:
+        return history.list_scores(connection)

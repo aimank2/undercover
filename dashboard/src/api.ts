@@ -59,6 +59,13 @@ export interface Step {
   at: string;
 }
 
+export interface ModelScore {
+  model: string;
+  claims_scored: number;
+  correct: number;
+  cost_per_task: number | null;
+}
+
 export interface Handler {
   handler_id: string;
   name: string;
@@ -131,6 +138,8 @@ export const usePolicy = (id: string) =>
   useData(`/api/claims/${id}/policy`) as Loaded<Policy>;
 export const useHistory = (id: string) =>
   useData(`/api/claims/${id}/history`) as Loaded<PreviousClaim[]>;
+export const useModelScores = () =>
+  useData("/api/model-scores") as Loaded<ModelScore[]>;
 export const useInstructions = () =>
   useData("/api/instructions") as Loaded<{ text: string }>;
 

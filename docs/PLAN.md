@@ -72,12 +72,12 @@ The operations `reset_claims` and `reset_sign_offs`, and a button for each on th
 
 To write the scorer I need the field names in `data/evals/decisions.json`. I will print the field names only, not the answers.
 
-- [ ] Tests use a made-up answer file and cover: a match, a wrong decision, a wrong payout, repeated runs, unknown cost and a free model
-- [ ] A test shows that starting the backend never imports the scorer
-- [ ] No API response contains a handler's decision for a claim
-- [ ] In the browser: the chart has a log cost axis, labeled points, provider colors with a legend, the shaded area and the dotted line
-- [ ] In the browser: a free model sits at the left edge marked "Free", and a partial score shows its claim count
-- [ ] With no scores, the screen says how to make them
+- [x] Tests use a made-up answer file and cover: a match, a wrong decision, a wrong payout, repeated runs, unknown cost and a free model
+- [x] A test shows that starting the backend never imports the scorer
+- [x] No API response contains a handler's decision for a claim
+- [x] In the browser: the chart has a log cost axis, labeled points, provider colors with a legend, the shaded area and the dotted line
+- [x] In the browser: a free model sits at the left edge marked "Free", and a partial score shows its claim count
+- [x] With no scores, the screen says how to make them
 
 ## Phase 6: Real runs and handover
 

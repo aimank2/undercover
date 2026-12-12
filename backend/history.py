@@ -27,3 +27,8 @@ def add_run(db: sqlite3.Connection, run: models.NewRun) -> models.Run:
 def list_runs(db: sqlite3.Connection) -> list[models.Run]:
     rows = db.execute("SELECT * FROM runs ORDER BY id")
     return [models.Run(**dict(row)) for row in rows]
+
+
+def list_scores(db: sqlite3.Connection) -> list[models.ModelScore]:
+    rows = db.execute("SELECT * FROM scores ORDER BY model")
+    return [models.ModelScore(**dict(row)) for row in rows]

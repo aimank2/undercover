@@ -75,3 +75,8 @@ test("resetting puts the queue back after a confirmation", async ({
   await confirm("Reset all claims");
   await expect(page.getByText("Waiting", { exact: true })).toHaveCount(25);
 });
+
+test("the models screen says how to make scores", async ({ page }) => {
+  await page.goto("/#/models");
+  await expect(page.getByText("No scores yet")).toBeVisible();
+});
