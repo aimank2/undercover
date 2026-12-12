@@ -1,54 +1,65 @@
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useQueue } from "./api";
 import { label, money } from "./format";
-import { OutcomeText, StatusBadge } from "./Parts";
+import { Alert, OutcomeText, PageTitle, StatusBadge } from "./Parts";
 
 export function Queue() {
   const { data, error } = useQueue();
 
   return (
     <>
-      <h1>Claims queue</h1>
-      <p className="tagline">Every claim, and where it stands.</p>
-      {error && <p role="alert">{error}</p>}
-      <div className="panel scroll">
-        <table>
-          <thead>
+      <PageTitle
+        title="Claims queue"
+        tagline="Every claim, and where it stands."
+      />
+      {error && <Alert>{error}</Alert>}
+      <Card>
+        <Table>
+          <TableHeader>
             <tr>
-              <th>Claim</th>
-              <th>Summary</th>
-              <th>Type</th>
-              <th className="right">Claimed</th>
-              <th>Status</th>
-              <th>Decision</th>
+              <TableHead>Claim</TableHead>
+              <TableHead>Summary</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead className="text-right">Claimed</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Decision</TableHead>
             </tr>
-          </thead>
-          <tbody>
+          </TableHeader>
+          <TableBody>
             {data?.map((claim) => (
-              <tr key={claim.claim_id}>
-                <td>
-                  <a className="number" href={`#/claims/${claim.claim_id}`}>
-                    {claim.claim_id}
-                  </a>
-                </td>
-                <td>{claim.summary}</td>
-                <td>{label(claim.claim_type)}</td>
-                <td className="right number">{money(claim.amount_claimed)}</td>
-                <td>
+              <TableRow key={claim.claim_id}>
+                <TableCell className="whitespace-nowrap">
+                  <a href={`#/claims/${claim.claim_id}`}>{claim.claim_id}</a>
+                </TableCell>
+                <TableCell>{claim.summary}</TableCell>
+                <TableCell>{label(claim.claim_type)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {money(claim.amount_claimed)}
+                </TableCell>
+                <TableCell>
                   <StatusBadge status={claim.status} />
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   {claim.decision && (
                     <OutcomeText
                       outcome={claim.decision}
                       payout={claim.payout ?? 0}
                     />
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </>
   );
 }

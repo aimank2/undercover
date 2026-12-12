@@ -22,16 +22,16 @@ export function App() {
 
   return (
     <>
-      <header>
-        <a className="brand" href="#/">
+      <header className="mx-auto flex max-w-6xl items-baseline justify-between px-6 py-4">
+        <a className="font-bold text-foreground" href="#/">
           UnderCover
         </a>
-        <nav>
+        <nav className="flex gap-6">
           <a href="#/">Queue</a>
           <a href="#/instructions">Instructions</a>
         </nav>
       </header>
-      <main>
+      <main className="mx-auto max-w-6xl px-6 pb-8">
         <Screen route={route} />
       </main>
     </>

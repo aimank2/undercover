@@ -7,6 +7,10 @@ The pilot in `docs/PLAN.md` is built.
 - `dashboard/`: the queue, each claim with the agent's steps and sign-off, and the instructions
 - `e2e/`: Playwright tests, on ports 8010 and 5180 with their own database
 
+Second round (`docs/PLAN.md`):
+
+- Phases 1 and 2 done: the dashboard uses shadcn/ui, muted colors, and Google Sans with Unbounded page headings
+
 ## Run it
 
 Install once with `uv sync` and `npm install`. The agent needs `OPENROUTER_API_KEY` in `.env`.

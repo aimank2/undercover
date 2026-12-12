@@ -4,8 +4,19 @@ import { App } from "./App";
 import { claim, serve } from "./testData";
 
 beforeEach(() => {
+  // jsdom lacks these, which the select uses.
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
   window.location.hash = "";
 });
+
+/** Pick a handler in the shadcn select, which opens from the keyboard. */
+async function choose(name: string) {
+  fireEvent.keyDown(await screen.findByRole("combobox", { name: "Handler" }), {
+    key: "ArrowDown",
+  });
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
 
 afterEach(() => {
   cleanup();
@@ -92,10 +103,7 @@ it("signs off a held payment as the chosen handler", async () => {
     name: "Sign off and pay",
   });
   expect(button).toHaveProperty("disabled", true);
-  await screen.findByRole("option", { name: "Dana Whitfield" });
-  fireEvent.change(screen.getByRole("combobox"), {
-    target: { value: "HND-01" },
-  });
+  await choose("Dana Whitfield");
   fireEvent.click(button);
   expect(fetch).toHaveBeenCalledWith(
     "/api/claims/CLM-1001/sign-off",
@@ -109,10 +117,7 @@ it("says when a sign-off is refused", async () => {
   });
   window.location.hash = "#/claims/CLM-1001";
   render(<App />);
-  await screen.findByRole("option", { name: "Dana Whitfield" });
-  fireEvent.change(screen.getByRole("combobox"), {
-    target: { value: "HND-01" },
-  });
+  await choose("Dana Whitfield");
   fireEvent.click(screen.getByRole("button", { name: "Sign off and pay" }));
   expect(await screen.findByRole("alert")).toBeDefined();
 });

@@ -37,7 +37,8 @@ test("a handler signs off a payment over the limit", async ({
     },
   });
   await page.goto("/#/claims/CLM-1003");
-  await page.getByRole("combobox", { name: "Handler" }).selectOption("HND-01");
+  await page.getByRole("combobox", { name: "Handler" }).click();
+  await page.getByRole("option", { name: "Dana Whitfield" }).click();
   await page.getByRole("button", { name: "Sign off and pay" }).click();
   await expect(page.getByText("Signed off by Dana Whitfield")).toBeVisible();
   await expect(page.getByText("Paid $1,200.00")).toBeVisible();

@@ -33,18 +33,18 @@ The claim states and the sign-off rule stay as they are.
 
 Add Tailwind and shadcn/ui, set the muted colors as theme colors for light and dark mode, and load only Google Sans and Unbounded. This goes first so that later screens are built in the new style.
 
-- [ ] `npm run check` passes, with no rule turned off and no file excluded
-- [ ] In the browser (Playwright MCP): computed fonts are Unbounded on page headings and Google Sans everywhere else, including numbers and claim ids
-- [ ] `grep -rnE "JetBrains|Instrument" dashboard` finds nothing
-- [ ] Screenshots in light and dark mode show the muted colors, and cards have no outline
+- [x] `npm run check` passes, with no rule turned off and no file excluded
+- [x] In the browser (Playwright MCP): computed fonts are Unbounded on page headings and Google Sans everywhere else, including numbers and claim ids
+- [x] `grep -rnE "JetBrains|Instrument" dashboard` finds nothing
+- [x] Screenshots in light and dark mode show the muted colors, and cards have no outline
 
 ## Phase 2: Screens on shadcn/ui
 
 Move the queue, claim and instructions screens to shadcn's table, card, badge, button and select. They show the same information and behave the same.
 
-- [ ] Vitest passes, with coverage of 80% or more
-- [ ] The existing end-to-end tests pass: queue, claim, live steps, sign-off and read-only instructions
-- [ ] In the browser: all three screens work at a narrow and a wide width, with no console errors
+- [x] Vitest passes, with coverage of 80% or more
+- [x] The existing end-to-end tests pass: queue, claim, live steps, sign-off and read-only instructions
+- [x] In the browser: all three screens work at a narrow and a wide width, with no console errors
 
 ## Phase 3: Run history
 
