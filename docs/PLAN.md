@@ -77,12 +77,12 @@ The rules are built and tested before any model is involved.
 
 The instructions cover the order of work, the three decisions, the payout calculation in section 10 of the wording, a two or three sentence reason with the section, and paying after an approval. The system holds payments over $1,000.
 
-- [ ] With a stub model, a run records a decision, pays it and saves its steps in order
-- [ ] With a stub model that tries to pay $1,200, the payment is refused, the model receives the refusal and the claim waits for sign-off
-- [ ] With a stub model that records nothing, or that raises, the claim goes back to `waiting`
-- [ ] `uv run -m agent` with a stub model works waiting claims in queue order and skips the rest
-- [ ] `uv run -m agent CLM-1001` on a decided claim says so and changes nothing
-- [ ] No test calls a model
+- [x] With a stub model, a run records a decision, pays it and saves its steps in order
+- [x] With a stub model that tries to pay $1,200, the payment is refused, the model receives the refusal and the claim waits for sign-off
+- [x] With a stub model that records nothing, or that raises, the claim goes back to `waiting`
+- [x] `uv run -m agent` with a stub model works waiting claims in queue order and skips the rest
+- [x] `uv run -m agent CLM-1001` on a decided claim says so and changes nothing
+- [x] No test calls a model
 
 ## Phase 4: Dashboard screens
 

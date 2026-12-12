@@ -6,31 +6,30 @@ import httpx
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
-from langchain_core.tools import tool
+from langchain_core.messages import AIMessage, ToolMessage
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
+from agent.tools import build_tools
+
 load_dotenv(override=True)
 
-BACKEND_URL = "http://localhost:8000"
+BACKEND_URL = "http://127.0.0.1:8000"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_MODEL = "openai/gpt-6-luna"
-SYSTEM_PROMPT = """You are the UnderCover Agent.
-Check that the backend is running, then say hello."""
+STEP_LIMIT = 30
+TITLES = {
+    "get_claim": "Read the claim",
+    "get_policy": "Read the policy",
+    "get_claim_history": "Read the claim history",
+    "record_decision": "Recorded the decision",
+    "pay_claim": "Paid the claim",
+}
 
 
 def backend() -> httpx.Client:
     """Return a client for the UnderCover backend."""
     return httpx.Client(base_url=BACKEND_URL, timeout=10)
-
-
-@tool
-def check_backend() -> str:
-    """Check whether the UnderCover backend is running."""
-    with backend() as client:
-        response = client.get("/api/health")
-    response.raise_for_status()
-    return response.json()["status"]
 
 
 def model() -> ChatOpenAI:
@@ -44,13 +43,55 @@ def model() -> ChatOpenAI:
     )
 
 
-def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
-    """Run the agent on one claim and return its final reply."""
+def _add_step(
+    client: httpx.Client, claim_id: str, kind: str, title: str, detail: str
+) -> None:
+    client.post(
+        f"/api/claims/{claim_id}/steps",
+        json={"kind": kind, "title": title, "detail": detail},
+    ).raise_for_status()
+
+
+def _work(
+    client: httpx.Client, claim_id: str, thread_id: str, llm: BaseChatModel
+) -> str:
+    instructions = client.get("/api/instructions").raise_for_status().json()["text"]
+    wording = client.get("/api/policy-wording").raise_for_status().json()["text"]
     agent = create_agent(
-        llm or model(), tools=[check_backend], system_prompt=SYSTEM_PROMPT
+        llm,
+        tools=build_tools(client, claim_id),
+        system_prompt=f"{instructions}\n\n{wording}",
     )
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},
-        config={"configurable": {"thread_id": thread_id}},
-    )
-    return result["messages"][-1].text
+    _add_step(client, claim_id, "start", "Started work", "")
+    reply = ""
+    for update in agent.stream(
+        {"messages": [{"role": "user", "content": f"Work claim {claim_id}."}]},
+        config={
+            "configurable": {"thread_id": thread_id},
+            "recursion_limit": STEP_LIMIT,
+        },
+        stream_mode="updates",
+    ):
+        for changes in update.values():
+            for message in (changes or {}).get("messages", []):
+                if isinstance(message, ToolMessage):
+                    title = TITLES.get(message.name or "", "Used a tool")
+                    detail = str(message.artifact or message.content)
+                    _add_step(client, claim_id, "tool", title, detail)
+                elif isinstance(message, AIMessage) and message.text:
+                    reply = str(message.text)
+                    _add_step(client, claim_id, "reply", "Agent's note", reply)
+    return reply
+
+
+def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
+    """Work one waiting claim and return the agent's final reply."""
+    llm = llm or model()
+    url = f"/api/claims/{claim_id}"
+    with backend() as client:
+        client.post(f"{url}/start", json={"thread_id": thread_id}).raise_for_status()
+        try:
+            return _work(client, claim_id, thread_id, llm)
+        finally:
+            if client.get(url).json()["status"] == "in_progress":
+                client.post(f"{url}/release").raise_for_status()
