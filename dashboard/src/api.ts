@@ -52,6 +52,18 @@ export interface Policy {
   plan_limits: Record<string, string | number>;
 }
 
+export interface Step {
+  kind: string;
+  title: string;
+  detail: string;
+  at: string;
+}
+
+export interface Handler {
+  handler_id: string;
+  name: string;
+}
+
 export interface PreviousClaim {
   claim_id: string;
   filed_on: string;
@@ -72,34 +84,54 @@ interface Loaded<T> {
   error: string;
 }
 
-function useData(url: string): Loaded<unknown> {
+const POLL_MS = 1000;
+
+function useData(url: string, live = false): Loaded<unknown> {
   const [data, setData] = useState<unknown>();
   const [error, setError] = useState("");
 
   useEffect(() => {
     let current = true;
-    request(url).then(
-      (result) => {
-        if (current) setData(result);
-      },
-      (reason: unknown) => {
-        if (current) setError(String(reason));
-      },
-    );
+    const load = () => {
+      request(url).then(
+        (result) => {
+          if (!current) return;
+          setData(result);
+          setError("");
+        },
+        (reason: unknown) => {
+          if (current) setError(String(reason));
+        },
+      );
+    };
+    load();
+    const timer = live ? setInterval(load, POLL_MS) : undefined;
     return () => {
       current = false;
+      clearInterval(timer);
     };
-  }, [url]);
+  }, [url, live]);
 
   return { data, error };
 }
 
-export const useQueue = () => useData("/api/claims") as Loaded<ClaimSummary[]>;
+export const useQueue = () =>
+  useData("/api/claims", true) as Loaded<ClaimSummary[]>;
 export const useClaim = (id: string) =>
-  useData(`/api/claims/${id}`) as Loaded<Claim>;
+  useData(`/api/claims/${id}`, true) as Loaded<Claim>;
+export const useSteps = (id: string) =>
+  useData(`/api/claims/${id}/steps`, true) as Loaded<Step[]>;
+export const useHandlers = () => useData("/api/handlers") as Loaded<Handler[]>;
 export const usePolicy = (id: string) =>
   useData(`/api/claims/${id}/policy`) as Loaded<Policy>;
 export const useHistory = (id: string) =>
   useData(`/api/claims/${id}/history`) as Loaded<PreviousClaim[]>;
 export const useInstructions = () =>
   useData("/api/instructions") as Loaded<{ text: string }>;
+
+export const signOff = (claimId: string, handlerId: string) =>
+  request(`/api/claims/${claimId}/sign-off`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handler_id: handlerId }),
+  });

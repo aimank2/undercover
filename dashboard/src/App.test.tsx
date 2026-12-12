@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { claim, serve } from "./testData";
@@ -69,4 +69,67 @@ it("says when a request fails", async () => {
   window.location.hash = "#/claims/CLM-9999";
   render(<App />);
   expect(await screen.findByRole("alert")).toBeDefined();
+});
+
+it("signs off a held payment as the chosen handler", async () => {
+  const fetch = serve({
+    "/api/claims/CLM-1001": {
+      ...claim,
+      status: "waiting_sign_off",
+      decision: {
+        decision: "approve",
+        payout: 1200,
+        section: "Section 3",
+        reason: "Covered.",
+        decided_at: "2026-07-01T10:00:00+00:00",
+      },
+    },
+    "/api/claims/CLM-1001/sign-off": {},
+  });
+  window.location.hash = "#/claims/CLM-1001";
+  render(<App />);
+  const button = await screen.findByRole("button", {
+    name: "Sign off and pay",
+  });
+  expect(button).toHaveProperty("disabled", true);
+  await screen.findByRole("option", { name: "Dana Whitfield" });
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: "HND-01" },
+  });
+  fireEvent.click(button);
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/claims/CLM-1001/sign-off",
+    expect.objectContaining({ body: '{"handler_id":"HND-01"}' }),
+  );
+});
+
+it("says when a sign-off is refused", async () => {
+  serve({
+    "/api/claims/CLM-1001": { ...claim, status: "waiting_sign_off" },
+  });
+  window.location.hash = "#/claims/CLM-1001";
+  render(<App />);
+  await screen.findByRole("option", { name: "Dana Whitfield" });
+  fireEvent.change(screen.getByRole("combobox"), {
+    target: { value: "HND-01" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign off and pay" }));
+  expect(await screen.findByRole("alert")).toBeDefined();
+});
+
+it("adds new steps to an open claim", async () => {
+  const step = (title: string) => ({
+    kind: "tool",
+    title,
+    detail: "",
+    at: "2026-07-01T10:00:00+00:00",
+  });
+  serve({ "/api/claims/CLM-1001/steps": [step("Read the claim")] });
+  window.location.hash = "#/claims/CLM-1001";
+  render(<App />);
+  expect(await screen.findByText("Read the claim")).toBeDefined();
+  serve({ "/api/claims/CLM-1001/steps": [step("Read the policy")] });
+  expect(
+    await screen.findByText("Read the policy", {}, { timeout: 2500 }),
+  ).toBeDefined();
 });

@@ -99,10 +99,10 @@ Three screens, styled to `docs/BRAND.md` in light and dark mode: the queue with 
 
 The queue and claim screens poll, so a run from the command line shows as it happens. A claim waiting for sign-off has a handler picker and a sign-off button. The end-to-end tests run on their own ports (8010 and 5180) with their own database, rebuilt on each run, so they never touch your data. They drive claims through the API, with no model.
 
-- [ ] In the browser: steps added through the API appear on an open claim without a reload
-- [ ] In the browser: signing off a $1,200 approval shows it as paid and decided, with the handler's name
-- [ ] End-to-end tests cover the queue, a claim with its steps, sign-off and the instructions
-- [ ] `npm run e2e` passes and leaves `undercover.db` unchanged
+- [x] In the browser: steps added through the API appear on an open claim without a reload
+- [x] In the browser: signing off a $1,200 approval shows it as paid and decided, with the handler's name
+- [x] End-to-end tests cover the queue, a claim with its steps, sign-off and the instructions
+- [x] `npm run e2e` passes and leaves `undercover.db` unchanged
 
 ## Phase 6: Real run and handover
 

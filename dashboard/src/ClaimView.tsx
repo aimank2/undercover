@@ -2,6 +2,8 @@ import { type Claim, useClaim } from "./api";
 import { date, label, money } from "./format";
 import { OutcomeText, Panel, StatusBadge } from "./Parts";
 import { HistoryPanel, PolicyPanel } from "./PolicyPanels";
+import { SignOff } from "./SignOff";
+import { StepsPanel } from "./StepsPanel";
 
 function DecisionPanel({ claim }: Readonly<{ claim: Claim }>) {
   const { decision, payment, sign_off: signOff } = claim;
@@ -29,9 +31,12 @@ function DecisionPanel({ claim }: Readonly<{ claim: Claim }>) {
           Signed off by {signOff.handler_name} on {date(signOff.signed_at)}
         </p>
       )}
-      {decision?.decision === "approve" && !payment && (
-        <p className="warning">Not paid</p>
+      {claim.status === "waiting_sign_off" && (
+        <SignOff claimId={claim.claim_id} />
       )}
+      {claim.status === "decided" &&
+        decision?.decision === "approve" &&
+        !payment && <p className="warning">Not paid</p>}
     </Panel>
   );
 }
@@ -75,8 +80,12 @@ function ClaimPanels({ claim }: Readonly<{ claim: Claim }>) {
 export function ClaimView({ claimId }: Readonly<{ claimId: string }>) {
   const { data: claim, error } = useClaim(claimId);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!claim) return <p className="muted">Loading</p>;
+  if (!claim)
+    return error ? (
+      <p role="alert">{error}</p>
+    ) : (
+      <p className="muted">Loading</p>
+    );
 
   return (
     <>
@@ -97,6 +106,7 @@ export function ClaimView({ claimId }: Readonly<{ claimId: string }>) {
         </div>
         <div>
           <DecisionPanel claim={claim} />
+          <StepsPanel claimId={claimId} />
           <PolicyPanel claimId={claimId} />
           <HistoryPanel claimId={claimId} />
         </div>

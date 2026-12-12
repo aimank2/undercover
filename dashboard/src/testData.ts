@@ -50,6 +50,8 @@ const responses: Record<string, unknown> = {
       deductible: 50,
     },
   },
+  "/api/handlers": [{ handler_id: "HND-01", name: "Dana Whitfield" }],
+  "/api/claims/CLM-1001/steps": [],
   "/api/claims/CLM-1001/history": [
     {
       claim_id: "CLM-0412",
