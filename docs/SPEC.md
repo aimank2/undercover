@@ -41,3 +41,33 @@ Everything is in `data/`, described in `data/README.md`: the claims queue, the p
 - No sign-in. Everyone who uses the screens sees everything.
 - No real payments.
 - No messages to customers.
+## Next: comparing models
+
+The pilot is built. We reach models through OpenRouter, and they behave differently on the same claims, so before we choose one we want to compare them on our own queue.
+
+### Run history
+
+- Keep a record of every run of the agent on a claim: the model, when it ran, the decision, the payout, the tokens used, the cost that OpenRouter reports and the time taken.
+- Resetting the queue never removes this history.
+
+### Resetting for another test
+
+Two buttons in the dashboard, each asking for confirmation first:
+
+- **Reset all claims**: every claim goes back to waiting. Its decision, payment, sign-off and steps are cleared.
+- **Reset all sign-offs**: every signed-off claim goes back to waiting for sign-off, and its payment is undone. The decisions stay.
+
+Neither works while the agent is working a claim. Payments are not real, so undoing them is safe. The agent cannot reset anything.
+
+### Intelligence vs. cost per task
+
+A chart in the dashboard with one point for each model we have run, in the style of `docs/reference/intelligence-vs-cost.png`, drawn to `docs/BRAND.md`. Take the layout from the reference and none of its numbers.
+
+- **Intelligence** (up the side): the share of claims where the model's decision and payout both match our handlers'.
+- **Cost per task** (along the bottom, log scale): the average cost of working one claim. Models that cost nothing sit at the left edge, marked "Free".
+- Each point is labeled with its model and colored by provider, with a legend.
+- A dotted line joins the best models: those that no other model beats on both cost and accuracy.
+- The top left area, more accurate and cheaper, is shaded.
+- A table under the chart shows the same figures, with the number of claims each score covers.
+
+Scoring is a separate command that compares the run history with the handlers' decisions in `data/evals/` and saves only the scores. The agent still never sees those decisions, and the dashboard shows totals, not the answers.
