@@ -48,13 +48,13 @@ The agent has no sign-off tool. Signing off releases the payment. With no sign-i
 
 This comes first because everything else reads these records.
 
-- [ ] `uv run pytest -q` passes, with coverage of 80% or more
-- [ ] `GET /api/claims` returns 25 claims, all `waiting`, CLM-1001 first
-- [ ] `GET /api/claims/CLM-1001/policy` returns POL-2001 with the Premium limits
-- [ ] `GET /api/claims/CLM-1001/history` returns CLM-0412 and no contact details
-- [ ] `GET /api/claims/CLM-9999` returns 404
-- [ ] A test reads the OpenAPI schema and finds an `operation_id`, a one-line description and no optional inputs on every operation
-- [ ] `grep -rn evals backend agent` finds nothing outside tests
+- [x] `uv run pytest -q` passes, with coverage of 80% or more
+- [x] `GET /api/claims` returns 25 claims, all `waiting`, CLM-1001 first
+- [x] `GET /api/claims/CLM-1001/policy` returns POL-2001 with the Premium limits
+- [x] `GET /api/claims/CLM-1001/history` returns CLM-0412 and no contact details
+- [x] `GET /api/claims/CLM-9999` returns 404
+- [x] A test reads the OpenAPI schema and finds an `operation_id`, a one-line description and no optional inputs on every operation
+- [x] `grep -rn evals backend agent` finds nothing outside tests
 
 ## Phase 2: Working a claim
 
@@ -97,7 +97,7 @@ Three screens, styled to `docs/BRAND.md` in light and dark mode: the queue with 
 
 ## Phase 5: Live steps and sign-off
 
-The queue and claim screens poll, so a run from the command line shows as it happens. A claim waiting for sign-off has a handler picker and a sign-off button. The end-to-end tests run on their own ports (8001 and 5174) with their own database, rebuilt on each run, so they never touch your data. They drive claims through the API, with no model.
+The queue and claim screens poll, so a run from the command line shows as it happens. A claim waiting for sign-off has a handler picker and a sign-off button. The end-to-end tests run on their own ports (8010 and 5180) with their own database, rebuilt on each run, so they never touch your data. They drive claims through the API, with no model.
 
 - [ ] In the browser: steps added through the API appear on an open claim without a reload
 - [ ] In the browser: signing off a $1,200 approval shows it as paid and decided, with the handler's name
