@@ -33,7 +33,7 @@ export function CostChart({ scores }: Readonly<{ scores: ModelScore[] }>) {
         ))}
       </ul>
       <ChartContainer role="img" aria-label="Intelligence vs. cost per task">
-        <ScatterChart margin={{ top: 16, right: 90, bottom: 24, left: 8 }}>
+        <ScatterChart margin={{ top: 40, right: 90, bottom: 24, left: 8 }}>
           <CartesianGrid vertical={false} stroke="var(--muted)" />
           <ReferenceArea
             x1={low}
