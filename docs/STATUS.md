@@ -23,9 +23,14 @@ Install once with `uv sync` and `npm install`. The agent needs `OPENROUTER_API_K
 | `npm run dev` | Starts the backend (port 8000) and the dashboard (http://localhost:5173) |
 | `uv run -m agent` | Works every waiting claim in queue order. Needs the backend running |
 | `uv run -m agent CLM-1001` | Works one claim |
+| `uv run -m backend.score` | Scores every model's runs against the handlers' decisions |
 | `npm run check` | Runs every check |
 
-To reset the queue, stop `npm run dev`, delete `undercover.db` and start it again.
+To see the chart, run `uv run -m backend.score`, then open http://localhost:5173/#/models.
+
+To test again, use **Reset all claims** or **Reset all sign-offs** on the queue. The run history is kept. Deleting `undercover.db` removes it.
+
+To run another model, set `MODEL_NAME`, for example `MODEL_NAME=openrouter/free uv run -m agent`.
 
 ## Known limits
 

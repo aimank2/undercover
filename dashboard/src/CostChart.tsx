@@ -11,6 +11,8 @@ import { ChartContainer } from "@/components/ui/chart";
 import type { ModelScore } from "./api";
 import { cost, frontier, layout } from "./scores";
 
+const MUTED = { fill: "var(--muted-foreground)" };
+
 export function CostChart({ scores }: Readonly<{ scores: ModelScore[] }>) {
   const { points, providers, free, domain, ticks } = layout(scores);
   const [low, high] = domain;
@@ -51,17 +53,20 @@ export function CostChart({ scores }: Readonly<{ scores: ModelScore[] }>) {
               value === free ? "Free" : cost(value)
             }
             allowDataOverflow
-            label={{ value: "Cost per task", position: "bottom" }}
+            tick={MUTED}
+            label={{ value: "Cost per task", position: "bottom", ...MUTED }}
           />
           <YAxis
             type="number"
             dataKey="y"
             domain={[0, 100]}
             unit="%"
+            tick={MUTED}
             label={{
               value: "Intelligence",
               angle: -90,
               position: "insideLeft",
+              ...MUTED,
             }}
           />
           <Scatter
